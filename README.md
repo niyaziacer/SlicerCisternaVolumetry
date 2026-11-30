@@ -98,24 +98,29 @@ visually.
 
 ![Cisterna Magna Volumetry module output in 3D Slicer](Screenshots/Screenshot1.jpeg)
 
-## Installation (no build required)
+## Installation
 
-Scripted modules can be loaded in 3D Slicer without compiling anything:
+Install it from the Slicer **Extensions Manager**:
 
-1. Go to this extension's GitHub page and download it as a ZIP
-   (`Code` → `Download ZIP`).
-2. Extract the ZIP anywhere on your computer.
-3. Open 3D Slicer.
-4. Go to `Edit` → `Application Settings` → `Modules` tab.
-5. Under `Additional module paths`, click `Add`, and select the
-   `CisternaMagnaVolumetry/CisternaMagnaVolumetry` folder inside the folder
-   you just extracted (i.e. the inner folder that directly contains
-   `CisternaMagnaVolumetry.py`, not the outer/repo folder).
-6. Click `OK`, then **close and reopen 3D Slicer** for the new module path to
-   take effect.
-7. After restarting, the module appears under the `Segmentation` category as
-   "Cisterna Magna Volumetry" (also searchable by name in the modules
-   dropdown/search box).
+1. Open 3D Slicer → `View` → `Extensions Manager`.
+2. In `Install Extensions`, search for **CisternaMagnaVolumetry** and click `Install`.
+3. Restart 3D Slicer. The module appears under the `Segmentation` category as
+   "Cisterna Magna Volumetry" (also searchable by name in the module search box).
+
+If the extension is not listed in your Slicer version, install the latest **Preview Release**
+from [download.slicer.org](https://download.slicer.org). For the SynthSeg route, also install
+the **SynthSeg** extension (see Usage).
+
+### For developers: run from source (no build required)
+
+1. Download this repository as a ZIP (`Code` → `Download ZIP`) and extract it.
+2. In 3D Slicer, go to `Edit` → `Application Settings` → `Modules` tab.
+3. Under `Additional module paths`, click `Add` and select the
+   `CisternaMagnaVolumetry/CisternaMagnaVolumetry` folder inside the extracted folder
+   (the inner folder that directly contains `CisternaMagnaVolumetry.py`).
+4. Click `OK`, then close and reopen 3D Slicer.
+
+Do not do both: a copy loaded from source and the Extensions Manager copy would conflict.
 
 ## Usage
 
@@ -178,9 +183,8 @@ icon/screenshot URLs, license). See the repo's PR to
 [Slicer/ExtensionsIndex](https://github.com/Slicer/ExtensionsIndex) for the
 submission itself.
 
-It works fully without a build step too (via "Installation" above) -
-submitting to the Extensions Index is only needed for distribution through
-the built-in Extension Manager.
+The extension is in the Extensions Index; running from source (see "For developers"
+above) needs no build step.
 
 ## Testing notes
 
