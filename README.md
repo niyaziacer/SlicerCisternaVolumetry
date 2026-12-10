@@ -101,6 +101,48 @@ visually.
 
 ![Cisterna Magna Volumetry module output in 3D Slicer](Screenshots/Screenshot1.jpeg)
 
+## Quick start (SynthSeg route)
+
+1. In the **Extensions Manager** install **SynthSeg** and **CisternaMagnaVolumetry**, then restart 3D Slicer.
+2. Load the T1 image with **Add Data** as an ordinary volume.
+3. In the **SynthSeg** module choose **SynthSeg 2.0 + cortical parcellation** and run it. If that does not
+   fit in memory, plain **SynthSeg 2.0** also works (the lateral limits of the crural and ambient cisterns are
+   then coarser). **SynthSeg 1.0 does not work**: it has no separate CSF label.
+4. In **Cisterna Magna Volumetry** select
+   * *Segmentation source*: SynthSeg 2.0 + cortical parcellation
+   * *T1 volume*: the T1
+   * *SynthSeg result*: the segmentation SynthSeg has just added to the scene
+
+   and click **Calculate**.
+5. The volumes appear in the table and are saved as an Excel file in the T1's folder
+   (`<T1 name>_cistern_volumes.xlsx`).
+
+A SynthSeg result saved earlier (e.g. `*_SynthSeg2.0_segmentation.nii.gz`) can be loaded instead of step 3,
+either as a segmentation or as a LabelMap (*Add Data* → *Show Options* → *LabelMap*). If the T1 was not loaded
+from a file (for example from the DICOM database), nothing is saved automatically: use **Export to Excel...**.
+Check every result visually.
+
+## Hızlı başlangıç (SynthSeg yolu)
+
+1. **Extensions Manager**'dan **SynthSeg** ve **CisternaMagnaVolumetry** eklentilerini kurun, 3D Slicer'ı yeniden başlatın.
+2. T1 görüntüsünü **Add Data** ile normal bir hacim olarak açın.
+3. **SynthSeg** modülünde **SynthSeg 2.0 + cortical parcellation** modelini seçip çalıştırın. Bellek yetmezse
+   yalnızca **SynthSeg 2.0** de çalışır (krural ve ambient sisternlerin yan sınırları o zaman daha kabadır).
+   **SynthSeg 1.0 çalışmaz**: ayrı bir BOS etiketi yoktur.
+4. **Cisterna Magna Volumetry** modülünde şunları seçin:
+   * *Segmentation source*: SynthSeg 2.0 + cortical parcellation
+   * *T1 volume*: T1 görüntüsü
+   * *SynthSeg result*: SynthSeg'in az önce sahneye eklediği segmentasyon
+
+   ve **Calculate**'e basın.
+5. Hacimler tabloda görünür ve T1'in klasörüne Excel dosyası olarak kaydedilir
+   (`<T1 adı>_cistern_volumes.xlsx`).
+
+Daha önce kaydedilmiş bir SynthSeg sonucu (ör. `*_SynthSeg2.0_segmentation.nii.gz`) 3. adımın yerine açılabilir;
+segmentasyon olarak da, LabelMap olarak da (*Add Data* → *Show Options* → *LabelMap*) çalışır. T1 bir dosyadan
+değil de örneğin DICOM veritabanından açıldıysa otomatik kayıt yapılmaz: **Export to Excel...** düğmesini kullanın.
+Her sonucu gözle kontrol edin.
+
 ## Installation
 
 Install it from the Slicer **Extensions Manager**:
