@@ -17,6 +17,7 @@ validation results.
 
 import logging
 import os
+import re
 import sys
 
 import numpy as np
@@ -316,6 +317,21 @@ class CisternaMagnaVolumetryLogic(ScriptedLoadableModuleLogic):
     def _norm(name):
         return " ".join(name.lower().replace("-", " ").replace("_", " ").split())
 
+    @classmethod
+    def _segmentLabel(cls, name, labelValue=0):
+        """FreeSurfer label value of one segment: from its name (SlicerSynthSeg / FreeSurfer names), else
+        from the label value it was imported with, else from a number in the name ("Segment_24", "24").
+        A .nii.gz loaded as a segmentation has no label names, only numbers. Unknown: 99 (neutral)."""
+        value = cls._SYNTHSEG_NAME_TO_LABEL.get(cls._norm(name))
+        if value is not None:
+            return value
+        if labelValue and labelValue > 0:
+            return int(labelValue)
+        m = re.search(r"(\d+)\s*$", name)
+        if m:
+            return int(m.group(1))
+        return 99
+
     def _synthsegArray(self, synNode, refNode):
         """SynthSeg label array on the grid of refNode. A segmentation node (from SlicerSynthSeg) is converted
         back to FreeSurfer label values via the segment names; other segments get a neutral non-zero value."""
@@ -325,8 +341,9 @@ class CisternaMagnaVolumetryLogic(ScriptedLoadableModuleLogic):
             found = set()
             for i in range(seg.GetNumberOfSegments()):
                 sid = seg.GetNthSegmentID(i)
-                name = self._norm(seg.GetSegment(sid).GetName())
-                value = self._SYNTHSEG_NAME_TO_LABEL.get(name, 99)
+                segment = seg.GetSegment(sid)
+                labelValue = segment.GetLabelValue() if hasattr(segment, "GetLabelValue") else 0
+                value = self._segmentLabel(segment.GetName(), labelValue)
                 m = slicer.util.arrayFromSegmentBinaryLabelmap(synNode, sid, refNode)
                 if arr is None:
                     arr = np.zeros(m.shape, dtype=np.int32)
@@ -334,8 +351,10 @@ class CisternaMagnaVolumetryLogic(ScriptedLoadableModuleLogic):
                 if value != 99:
                     found.add(value)
             if 24 not in found or 16 not in found:
-                raise ValueError("The segmentation has no 'csf' or 'brain-stem' segment. Run SynthSeg 2.0 "
-                                 "(not 1.0) with cortical parcellation.")
+                raise ValueError("The segmentation has no CSF (label 24) or brain-stem (label 16) segment. Run "
+                                 "SynthSeg 2.0 (not 1.0), ideally with cortical parcellation. If the SynthSeg "
+                                 "file was loaded from disk, loading it as a LabelMap (Add Data > Show Options "
+                                 "> LabelMap) also works.")
             return arr
         return slicer.util.arrayFromVolume(synNode).astype(np.int32)
 
