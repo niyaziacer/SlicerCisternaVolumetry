@@ -12,7 +12,10 @@ two segmentations:
   extra-ventricular CSF and the intracranial volume.
 
 The result is added to the scene as a colored/labeled segmentation and listed in a
-volume table.
+volume table. The volumes are also **saved automatically as an Excel file** next to the T1
+(`<T1 name>_cistern_volumes.xlsx`; an existing file is never overwritten): a *Results* sheet with
+the inputs and whether the SynthSeg input had cortical parcellation, and a one-row *Row* sheet
+for pooling several subjects. **Export to Excel...** saves a copy elsewhere.
 
 The analysis logic (ROI boxes, axis-orientation normalization, mm-based
 scaling, connected-component selection) lives in

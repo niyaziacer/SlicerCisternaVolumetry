@@ -144,6 +144,16 @@ class CisternaMagnaVolumetryWidget(ScriptedLoadableModuleWidget, VTKObservationM
         self.resultsTable.setRowCount(0)
         resultsLayout.addWidget(self.resultsTable)
 
+        self.exportButton = qt.QPushButton("Export to Excel...")
+        self.exportButton.toolTip = ("Save the volumes as an .xlsx file elsewhere (after each run they are already saved "
+                                     "automatically next to the T1 file): a 'Results' sheet and a one-row 'Row' sheet "
+                                     "for pooling several subjects.")
+        self.exportButton.enabled = False
+        resultsLayout.addWidget(self.exportButton)
+        self.exportButton.connect("clicked(bool)", self.onExportButton)
+        self.lastRows = None
+        self.lastMeta = None
+
         noteLabel = qt.QLabel(
             "Note: landmark-based method (v2). Neither VolBrain nor SynthSeg has cistern labels; the cisterns "
             "are cut out of the CSF mask relative to the midbrain and cerebellum. Validated against manual "
@@ -218,7 +228,20 @@ class CisternaMagnaVolumetryWidget(ScriptedLoadableModuleWidget, VTKObservationM
             self.statusLabel.text = "An error occurred - see the Python console for details."
         else:
             self._populateResultsTable(volumes)
+            self.lastMeta = {
+                "Subject (T1)": t1Node.GetName(),
+                "Segmentation source": self.sourceCombo.currentText,
+                "Segmentation input": (synNode.GetName() if syn else
+                                       f"{tissuesNode.GetName()} + {structuresNode.GetName()}"),
+            }
+            if syn:
+                self.lastMeta["Cortical parcellation in input"] = (
+                    "yes" if volumes.get("_parcellation") else
+                    "no (crural/ambient lateral limit from hippocampus and amygdala only)")
+            self.lastT1Node = t1Node
+            self.exportButton.enabled = True
             self.statusLabel.text = "Done. Segmentation 'Cisterna volumes' added to the scene."
+            self._autoSaveExcel()
         finally:
             self.applyButton.enabled = True
 
@@ -229,6 +252,9 @@ class CisternaMagnaVolumetryWidget(ScriptedLoadableModuleWidget, VTKObservationM
                      ("Intracranial volume", "intracranial_mm3")]
         extraRows = [r for r in extraRows if r[1] in extra]
         self.resultsTable.setRowCount(len(CISTERN_ORDER) + len(extraRows))
+        self.lastRows = [(DISPLAY_NAMES[name], volumes[name]["voxels"], volumes[name]["volume_mm3"],
+                          volumes[name]["volume_cm3"]) for name in CISTERN_ORDER]
+        self.lastRows += [(label, None, extra[key], extra[key] / 1000.0) for label, key in extraRows]
         for row, name in enumerate(CISTERN_ORDER):
             v = volumes[name]
             self.resultsTable.setItem(row, 0, qt.QTableWidgetItem(DISPLAY_NAMES[name]))
@@ -241,6 +267,81 @@ class CisternaMagnaVolumetryWidget(ScriptedLoadableModuleWidget, VTKObservationM
             self.resultsTable.setItem(row, 1, qt.QTableWidgetItem(""))
             self.resultsTable.setItem(row, 2, qt.QTableWidgetItem(f"{extra[key]:.1f}"))
             self.resultsTable.setItem(row, 3, qt.QTableWidgetItem(f"{extra[key] / 1000:.3f}"))
+
+    def _t1Folder(self):
+        sn = self.lastT1Node.GetStorageNode() if getattr(self, "lastT1Node", None) else None
+        return os.path.dirname(sn.GetFileName()) if sn and sn.GetFileName() else ""
+
+    def _autoSaveExcel(self):
+        """Save the results next to the T1 file without asking; never overwrite an earlier file."""
+        folder = self._t1Folder()
+        if not folder:
+            self.statusLabel.text += (" The T1 was not loaded from a file folder, so the results were not saved "
+                                      "automatically; use 'Export to Excel...'.")
+            return
+        base = os.path.join(folder, f"{self.lastMeta.get('Subject (T1)', 'subject')}_cistern_volumes")
+        path, n = base + ".xlsx", 2
+        while os.path.exists(path):
+            path, n = f"{base}_{n}.xlsx", n + 1
+        try:
+            exportResultsToExcel(path, self.lastMeta, self.lastRows)
+        except Exception as e:
+            logging.exception("Automatic Excel save failed")
+            self.statusLabel.text += f" Excel file could not be saved automatically ({e}); use 'Export to Excel...'."
+            return
+        self.statusLabel.text += f" Excel saved: {path}"
+
+    def onExportButton(self):
+        if not self.lastRows:
+            return
+        name = self.lastMeta.get("Subject (T1)", "subject")
+        folder = self._t1Folder()
+        default = os.path.join(folder, f"{name}_cistern_volumes.xlsx") if folder else f"{name}_cistern_volumes.xlsx"
+        path = qt.QFileDialog.getSaveFileName(None, "Export to Excel", default, "Excel (*.xlsx)")
+        if not path:
+            return
+        try:
+            exportResultsToExcel(path, self.lastMeta, self.lastRows)
+        except Exception as e:
+            logging.exception("Excel export failed")
+            slicer.util.errorDisplay(f"Excel export failed: {e}")
+            return
+        self.statusLabel.text = f"Saved: {path}"
+
+
+def exportResultsToExcel(path, meta, rows):
+    """Results sheet (metadata + table) and a one-row 'Row' sheet (cm³) for pooling subjects."""
+    try:
+        import openpyxl
+    except ImportError:
+        slicer.util.pip_install("openpyxl")
+        import openpyxl
+    import datetime
+    from openpyxl.styles import Font
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Results"
+    info = dict(meta)
+    info["Date"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    for k, v in info.items():
+        ws.append([k, v])
+    ws.append([])
+    ws.append(["Structure", "Voxels", "Volume (mm³)", "Volume (cm³)"])
+    for c in ws[ws.max_row]:
+        c.font = Font(bold=True)
+    for label, voxels, mm3, cm3 in rows:
+        ws.append([label, voxels, round(float(mm3), 1), round(float(cm3), 3)])
+    ws.append([])
+    ws.append(["Method: landmark-based cistern masks cut out of the CSF segmentation (CisternaMagnaVolumetry). "
+               "Check every result visually; do not mix VolBrain and SynthSeg values in one study."])
+    ws.column_dimensions["A"].width = 34
+    for col in "BCD":
+        ws.column_dimensions[col].width = 16
+    ws2 = wb.create_sheet("Row")
+    header = list(info.keys()) + [f"{label} (cm³)" for label, _, _, _ in rows]
+    ws2.append(header)
+    ws2.append(list(info.values()) + [round(float(cm3), 3) for _, _, _, cm3 in rows])
+    wb.save(path)
 
 
 class CisternaMagnaVolumetryLogic(ScriptedLoadableModuleLogic):
@@ -369,7 +470,8 @@ class CisternaMagnaVolumetryLogic(ScriptedLoadableModuleLogic):
         if 24 not in np.unique(seg):
             raise ValueError("No CSF label (24) in the SynthSeg result: run SynthSeg 2.0 with cortical "
                              "parcellation (SynthSeg 1.0 has no extra-ventricular CSF label).")
-        if not np.isin(seg, (1006, 1016, 2006, 2016)).any():
+        hasParcellation = bool(np.isin(seg, (1006, 1016, 2006, 2016)).any())
+        if not hasParcellation:
             logging.warning("SynthSeg result has no cortical parcellation; only hippocampus and amygdala are "
                             "used as the lateral limit of the crural/ambient cisterns.")
         t1 = slicer.util.arrayFromVolume(t1Node)
@@ -387,6 +489,7 @@ class CisternaMagnaVolumetryLogic(ScriptedLoadableModuleLogic):
         slicer.util.setSliceViewerLayers(background=t1Node)
         volumes = dict(volumes)
         volumes["_extra"] = extra
+        volumes["_parcellation"] = hasParcellation
         return volumes
 
     @staticmethod
