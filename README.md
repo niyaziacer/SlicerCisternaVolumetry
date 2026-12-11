@@ -99,7 +99,9 @@ interpeduncular cistern ranged 0.13–1.25 cm³ and every mask was checked visua
 study: treat the volumes as research measurements and check every result
 visually.
 
-![Cisterna Magna Volumetry module output in 3D Slicer](Screenshots/Screenshot1.jpeg)
+![Cisterna Magna Volumetry module: SynthSeg 2.0 input, five cisterns and the volume table](Screenshots/Screenshot1.jpeg)
+
+![The five cisterns in the Segment Editor (magna, interpeduncularis, cruralis, ambiens, quadrigeminalis)](Screenshots/Screenshot2.jpeg)
 
 ## Quick start (SynthSeg route)
 

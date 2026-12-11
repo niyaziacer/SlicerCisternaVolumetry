@@ -1,13 +1,17 @@
 """3D Slicer scripted module: CisternaMagnaVolumetry.
 
-Computes cisterna magna, cisterna ambiens, and cisterna interpeduncularis
-volumes from VolBrain segmentation output (native_tissues + native_structures),
-adds the result as a colored/labeled segmentation to the scene, and displays a
-volume table.
+Computes the volumes of five basal cisterns (magna, interpeduncularis, cruralis,
+ambiens, quadrigeminalis) from either a SynthSeg 2.0 segmentation (SlicerSynthSeg,
+FreeSurfer mri_synthseg --parc, or turkbrain.net) or VolBrain output
+(native_tissues + native_structures), adds the result as a colored/labeled
+segmentation to the scene, displays a volume table and saves it to Excel next to
+the T1.
 
-Usage: first load the T1, native_tissues*.nii.gz, and native_structures*.nii.gz
-files into Slicer (drag and drop / Add Data). Then, in this module, pick the
-corresponding volumes from the three dropdowns and click "Calculate".
+Usage (SynthSeg): load the T1, run SlicerSynthSeg (SynthSeg 2.0 + cortical
+parcellation) or load a *_synthseg.nii.gz, then in this module choose the SynthSeg
+source, pick the T1 and the segmentation and click "Calculate".
+Usage (VolBrain): load the T1, native_tissues*.nii.gz and native_structures*.nii.gz,
+choose the VolBrain source, pick the three volumes and click "Calculate".
 
 The analysis logic lives in `CisternaMagnaVolumetryLib/cisterna_core.py` (vendored copy;
 the source of truth is `src/cisterna_core.py` in the CLI repo - keep both
